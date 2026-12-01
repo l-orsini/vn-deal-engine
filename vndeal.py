@@ -44,7 +44,6 @@ def vnid_to_steamid(vnid):
     "results": 1
     }
     response = requests.post(RELEASE_URL, json=rbody, timeout=10)
-    # print("Code HTTP (Release):", response.status_code)
     if response.status_code != 200:
         print(response.text)
         return None
@@ -57,27 +56,22 @@ def vnid_to_steamid(vnid):
 
 def load_n_vns(nb_vn: int) -> list[dict]:
     vn_list = []
-    #SELECT id, title, rating, votecount, image.sexual, extlink
-    #FROM vn 
-    #WHERE rating >= 75 AND votecount >= 1000 AND existe au moins un release SFW et un release Steam.  
     vbody = {
         "filters": [
-            "and",          # These are represented as JSON arrays where the first element is either "and" or "or", followed by two or more other predicates.
+            "and",          
             ["rating", ">=", 65],       # a ajuster ou rendre ajustable par user 
             ["votecount", ">=", 100],
-            ["release", "=", ['and', ["minage", "<", 18],  ["extlink", "=", "steam"]], # Si vndb peut parcourir chaque release et verifier l'age recquis, il pourrait aussi renvoyer les liens externes ?
-            # vndb filtre les vn qu'ils renvoie de son cote en regardant les releases mais ne peut pas renvoyer les infos trouves dans les releases. Tout simplement car y a pas dans fields.
+            ["release", "=", ['and', ["minage", "<", 18],  ["extlink", "=", "steam"]],
         ]
         ],
         
         "fields": "id, title, rating, votecount",
-        "sort": "votecount",           #SORT BY votecount, ou un sort par rating possible mais sors vn a peu de votes. solution : ajuster les filtres au dessus ?
+        "sort": "votecount",           #SORT BY votecount, ou un sort par rating possible mais sors vn a peu de votes
         "reverse": True, # Set to true to sort in descending order. -Kana
         "results": nb_vn,  # nb de vn a renvoyer
     }
 
     response = requests.post(VN_URL, json=vbody, timeout=10)
-    # print("Code HTTP :", response.status_code)
     if response.status_code != 200:
         print(response.text)
         return None
@@ -142,7 +136,7 @@ def itad_price(itad_id, country='FR'):
         }
         return dict_price
 
-def price_history(itad_id, country='FR'):           # a parametrer pour avoir historique tres anciens sans se faire bloquer
+def price_history(itad_id, country='FR'):
     LOOKUP_URL = f"{ITAD_URL}/games/history/v2"
     response = requests.get(
         LOOKUP_URL,
@@ -258,7 +252,7 @@ def is_fresh(conn, vndb_id, max_time: timedelta) -> bool:
         updated_at = datetime.fromisoformat(row['updated_at'])
         return current_time - updated_at < max_time
 
-def refresh_vns(conn, nb_vn, max_time:timedelta, country="FR"):
+def refresh_vns(conn, nb_vn, max_time:timedelta=timedelta(hours=6), country="FR"):
     init_db(conn)
     l_dict_vn = load_n_vns(nb_vn) 
     for dict_vn in l_dict_vn:
